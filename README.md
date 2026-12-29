@@ -1,5 +1,7 @@
 # ExecutionMap
 
+[![Duel](https://raw.githubusercontent.com/simplecov-ruby/execution_map/duel/badge/badge.svg)](https://github.com/simplecov-ruby/execution_map/actions/workflows/perf.yml)
+
 Records which lines of a Ruby project each labeled block of code executed, and answers which blocks executed a line.
 
 A block can be anything you can call: a test, a request, a job. It is the recording engine behind

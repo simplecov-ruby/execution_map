@@ -38,3 +38,10 @@ desc "Mutation-test the whole library"
 task(:mutant) { sh "bundle", "exec", "mutant", "run" }
 
 task default: %i[coverage lint typecheck mutant]
+
+begin
+  require "duel/rake_task"
+  Duel::RakeTask.new
+rescue LoadError
+  warn "Duel is disabled"
+end
