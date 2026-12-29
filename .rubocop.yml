@@ -1,0 +1,29 @@
+inherit_gem:
+  standard: config/base.yml
+  standard-performance: config/base.yml
+
+plugins:
+  - rubocop-performance
+  - rubocop-rake
+  - rubocop-rspec
+
+AllCops:
+  TargetRubyVersion: 3.3
+  NewCops: enable
+  Exclude:
+    - "tmp/**/*"
+    - "vendor/bundle/**/*"
+
+inherit_mode:
+  merge:
+    - Exclude
+
+# The classes under spec/execution_map/ are private constants.
+RSpec/DescribeClass:
+  Exclude:
+    - "spec/execution_map/**/*"
+    - "spec/recording_spec.rb"
+
+RSpec/ExampleLength:
+  Exclude:
+    - "spec/recording_spec.rb"

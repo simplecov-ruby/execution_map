@@ -1,0 +1,57 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      BUNDLE_WITHOUT: development
+      PRISM_VERSION: ${{ matrix.prism-version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        ruby-version:
+          - '3.3'
+          - '3.4'
+          - '4.0'
+          - '4.1'
+          - jruby-10.0
+          - jruby-10.1
+        include:
+          - os: macos-latest
+            ruby-version: ruby
+          - os: windows-latest
+            ruby-version: ruby
+          - os: macos-latest
+            ruby-version: jruby-10.0
+          - os: windows-latest
+            ruby-version: jruby-10.0
+          - os: macos-latest
+            ruby-version: jruby-10.1
+          - os: windows-latest
+            ruby-version: jruby-10.1
+          - os: ubuntu-latest
+            ruby-version: ruby
+            prism-version: '~> 1.5'
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ruby/setup-ruby@v1.351.0
+        with:
+          ruby-version: ${{ matrix.ruby-version }}
+          rubygems: default
+          bundler-cache: true
+
+      - run: bundle exec rake spec

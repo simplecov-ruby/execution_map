@@ -1,0 +1,82 @@
+name: Push Gem
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    if: github.repository == 'simplecov-ruby/execution_map'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: rubygems.org
+      url: https://rubygems.org/gems/execution_map
+
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      # Set up
+      - name: Harden Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+          ruby-version: ruby
+
+      # Publish. `rake release` already built and pushed the vX.Y.Z tag that
+      # triggered this run, so here we only build, sign, and push the gem, then
+      # open the matching GitHub Release.
+      - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+      - name: Update RubyGems
+        run: gem update --system
+      # The GitHub Release's notes are the version's CHANGELOG.md section.
+      # Cut them before publishing so a changelog without this version's section
+      # stops the run with nothing pushed.
+      - name: Cut the release notes from the changelog
+        run: bundle exec rake release:notes > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Build gem
+        run: bundle exec rake build
+      - name: Sign gem with Sigstore
+        run: gem exec sigstore-cli sign pkg/*.gem --bundle pkg/execution_map.gem.sigstore.json
+      - name: Push gem
+        run: gem push pkg/*.gem --attestation pkg/execution_map.gem.sigstore.json
+      - name: Wait for release to propagate
+        run: |
+          # (Until RubyGems.org has each gem's version, 5 minutes at most.)
+          for gem in pkg/*.gem; do
+            url=$(ruby -rrubygems/package -e 'spec = Gem::Package.new(ARGV[0]).spec; print "https://rubygems.org/api/v2/rubygems/#{spec.name}/versions/#{spec.version}.json?platform=#{spec.platform}"' "$gem")
+            for attempt in $(seq 60); do
+              curl --silent --fail --output /dev/null "$url" && break
+              if [ "$attempt" -eq 60 ]; then
+                echo "::error::$gem isn't on RubyGems.org after 5 minutes"
+                exit 1
+              fi
+              sleep 5
+            done
+          done
+
+      # Mark it as a pre-release when the gem version is a prerelease (e.g. 1.0.0.rc1)
+      # so it does not show as "Latest" or nudge `gem install` users toward it.
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ github.ref_name }}"
+          flags=(--verify-tag --notes-file "$RUNNER_TEMP/release-notes.md")
+          if [ "$(ruby -Ilib -rexecution_map/version -e 'print Gem::Version.new(ExecutionMap::VERSION).prerelease?')" = "true" ]; then
+            flags+=(--prerelease)
+          fi
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$tag" "${flags[@]}"

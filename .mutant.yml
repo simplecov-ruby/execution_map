@@ -1,0 +1,17 @@
+---
+usage: opensource
+includes:
+  - lib
+requires:
+  - execution_map
+integration:
+  name: rspec
+matcher:
+  subjects:
+    - ExecutionMap*
+mutation:
+  operators: full
+  timeout: 30.0
+coverage_criteria:
+  timeout: true
+  process_abort: true

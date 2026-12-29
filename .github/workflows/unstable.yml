@@ -1,0 +1,40 @@
+name: unstable
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      BUNDLE_WITHOUT: development
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        ruby-version:
+          - ruby-head
+          - jruby-head
+          - truffleruby
+          - truffleruby-head
+        include:
+          - os: macos-latest
+            ruby-version: ruby-head
+          - os: windows-latest
+            ruby-version: ruby-head
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ruby/setup-ruby@v1.351.0
+        with:
+          ruby-version: ${{ matrix.ruby-version }}
+          bundler: default
+          bundler-cache: true
+
+      - run: bundle exec rake spec

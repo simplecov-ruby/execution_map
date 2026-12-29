@@ -1,0 +1,51 @@
+class ExecutionMap
+  FORMAT_VERSION: Integer
+
+  @contexts: Array[String]
+  @indices: Hash[String, Integer]
+  @files: Hash[String, Hash[Integer, Integer]]
+
+  def self.start: (?root: String) -> Recorder
+
+  def self.root_regex: (String root) -> Regexp
+
+  def initialize: () -> void
+
+  def record: (String context_id, Hash[String, Integer] lines_by_file) -> self
+
+  def at: (String path, Integer line) -> Array[String]
+
+  def contexts: () -> Array[String]
+
+  def empty?: () -> bool
+
+  def include?: (String context_id) -> bool
+
+  def absorb: (ExecutionMap other) -> self
+
+  def paths: () -> Array[String]
+
+  def to_h: (?only: Array[String]?) -> Hash[String, untyped]
+
+  def bitmaps: (String path) -> Hash[String, String]
+
+  def self.from_hash: (untyped data) -> instance?
+
+  def self.build: (Array[String] contexts, Hash[untyped, untyped] files) -> instance?
+
+  def self.record_table: (ExecutionMap map, Array[String] contexts, String path, Hash[untyped, untyped] table) -> boolish
+
+  def self.parse_index: (untyped index, Integer size) -> Integer?
+
+  def self.parse_bitmap: (untyped encoded) -> Integer?
+
+  def interned_contexts: () -> Array[String]
+
+  def file_tables: () -> Hash[String, Hash[Integer, Integer]]
+
+  private
+
+  def intern: (String context_id) -> Integer
+
+  def serialize_table: (Hash[Integer, Integer] table) -> Hash[String, String]
+end

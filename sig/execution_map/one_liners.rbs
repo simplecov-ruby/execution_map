@@ -1,0 +1,35 @@
+class ExecutionMap
+  class OneLiners
+    class Span < ::Struct[untyped]
+      attr_accessor called: Hash[String, Integer]
+      attr_accessor following: Span?
+
+      def self.new: (Hash[String, Integer] called) -> Span
+    end
+
+    @root_regex: Regexp
+    @span: Span
+    @watches: Array[TracePoint]
+    @compiled: TracePoint?
+
+    def initialize: (root_regex: Regexp) -> void
+
+    def start: () -> void
+
+    def stop: () -> void
+
+    def mark: () -> Span
+
+    def add_called: (Hash[String, Integer] changed, Span? span, Hash[String, untyped] files) -> Hash[String, Integer]
+
+    def watch: (RubyVM::InstructionSequence iseq) -> void
+
+    def note: (String path, Integer line) -> void
+
+    private
+
+    def new_span: () -> Span
+
+    def each_unseen_one_liner: (RubyVM::InstructionSequence iseq) { (RubyVM::InstructionSequence) -> void } -> void
+  end
+end

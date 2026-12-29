@@ -1,0 +1,3 @@
+class ExecutionMap
+  VERSION: String
+end
